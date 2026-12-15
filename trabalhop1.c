@@ -38,6 +38,10 @@ char matriz_cartas[26][8] = {
 };
 
 
+
+//poaifpaifpaifpoaipfoaipfai pila bem gorda
+
+
 //função esconder tabuleiro / mostrar corretamente o tabuleiro no terminal
 void esconder_tab(int linhas, int colunas) {
     for (int l = 0; l < linhas; l++) {
