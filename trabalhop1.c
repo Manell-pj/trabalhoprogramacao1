@@ -39,6 +39,17 @@ char matriz_cartas[26][8] = {
 
 
 
+//olá bbs, é o manel! Basicamente o que falta fazer é:
+// 1 - Pedir o nome dos jogadores
+// 2 - Fazer todo o trabalho das jogadas (o que eu tinha pensado era "João joga: (depois as merdas das jogadas), Maria joga: (mesme merda)")
+// 3 - Contar a pontuação
+// 4 - Guardar as jogadas anteriores
+// 5 - Fazer uns spritezinhos e melhorar o jogo po 20
+// 6 - Por fim, temos de entrar em call e fazer o relatório do jogo.
+
+
+
+
 //poaifpaifpaifpoaipfoaipfai pila bem gorda
 
 
