@@ -4,10 +4,14 @@
 #include <string.h>
 #include <stdbool.h>
 #include <time.h>
+#include <ctype.h>
 
 //variaveis globais
 bool jogar = true;
 int linhas, colunas = 0;
+int op = 0;
+char player1[50],player2[50];
+
 char matriz_cartas[26][8] = {
     "A♥",
     "2♥",
@@ -37,46 +41,75 @@ char matriz_cartas[26][8] = {
     "K♠"
 };
 
-
-
 //olá bbs, é o manel! Basicamente o que falta fazer é:
-// 1 - Pedir o nome dos jogadores
-// 2 - Fazer todo o trabalho das jogadas (o que eu tinha pensado era "João joga: (depois as merdas das jogadas), Maria joga: (mesme merda)")
-// 3 - Contar a pontuação
 // 4 - Guardar as jogadas anteriores
 // 5 - Fazer uns spritezinhos e melhorar o jogo po 20
 // 6 - Por fim, temos de entrar em call e fazer o relatório do jogo.
+//1 - Pedir o nome dos jogadores
+void player_name()
+{
+    int c;
 
+    // Limpa o \n deixado pelo scanf anterior
+    while ((c = getchar()) != '\n' && c != EOF);
 
+    while (1)
+    {
+        printf("Nome do Jogador 1 (sem espacos): ");
 
+        // fgets guarda o texto escrito pelo utilizador em player1
+        if (fgets(player1, sizeof(player1), stdin) == NULL)
+            continue;
 
-//poaifpaifpaifpoaipfoaipfai pila bem gorda
+        // Substitui o Enter (\n) pelo fim da string (\0)
+        player1[strcspn(player1, "\n")] = '\0';
 
-
-//função esconder tabuleiro / mostrar corretamente o tabuleiro no terminal
-void esconder_tab(int linhas, int colunas) {
-    for (int l = 0; l < linhas; l++) {
-        for (int c = 0; c < colunas; c++) {
-            printf("+-------");
+        // Verifica se o nome está vazio
+        if (player1[0] == '\0') {
+            printf("Erro: o nome nao pode estar vazio. Tente novamente.\n");
         }
-        printf("+\n");
-
-        for (int c = 0; c < colunas; c++) {
-            printf("|   ?   ");
+        // Verifica se contém espaços
+        else if (strchr(player1, ' ') != NULL) {
+            printf("Erro: o nome nao pode conter espacos. Tente novamente.\n");
         }
-        printf("|\n");
+        // Nome válido: sai deste ciclo
+        else {
+            break;
+        }
     }
 
-    for (int c = 0; c < colunas; c++) {
-        printf("+-------");
+    while (1)
+    {
+        printf("Nome do Jogador 2 (sem espacos): ");
+
+        // Guarda o texto introduzido em player2
+        if (fgets(player2, sizeof(player2), stdin) == NULL)
+            continue;
+
+        // Remove o Enter do fim do nome
+        player2[strcspn(player2, "\n")] = '\0';
+
+        // Verifica se o nome está vazio
+        if (player2[0] == '\0') {
+            printf("Erro: o nome nao pode estar vazio. Tente novamente.\n");
+        }
+        // Verifica se contém espaços
+        else if (strchr(player2, ' ') != NULL) {
+            printf("Erro: o nome nao pode conter espacos. Tente novamente.\n");
+        }
+        // Nome válido: sai deste ciclo
+        else {
+            break;
+        }
     }
-    printf("+\n");
+
+    // Mostra os dois nomes introduzidos
+    printf("Jogadores: %s e %s\n", player1, player2);
 }
 
-
-
-//função criar tabuleiro
-int criar_tab(int linhas,int colunas, char tabuleiro[linhas][colunas][8]){
+    //função criar tabuleiro
+int criar_tab(int linhas,int colunas, char tabuleiro[linhas][colunas][8])
+{
     //variáveis
     int total = linhas*colunas;
     int num_pares = total/2;
@@ -141,84 +174,304 @@ int criar_tab(int linhas,int colunas, char tabuleiro[linhas][colunas][8]){
     return 0;
 }
 
+// Função: desenha o tabuleiro e mostra cartas permanentes e temporariamente selecionadas.
+// l1/c1 e l2/c2 indicam as duas cartas escolhidas nesta jogada.                                
+void mostrar_tabuleiro(int linhas, int colunas, char tabuleiro[linhas][colunas][8],int revelada[linhas][colunas],int l1, int c1, int l2, int c2) 
+{
+    printf("\n\n\n\n\n\n\n");
 
+    printf("        ");
+    for (int c = 0; c < colunas; c++) {
+        printf("    %d   ", c + 1);
+    }
+    printf("\n");
 
+    for (int l = 0; l < linhas; l++) {
+        printf("        ");
+        for (int c = 0; c < colunas; c++) {
+            printf("+-------");
+        }
+        printf("+\n");
+
+        printf("  %c     ", 'A' + l);
+
+        for (int c = 0; c < colunas; c++) {
+            if (revelada[l][c] ||
+                (l == l1 && c == c1) ||
+                (l == l2 && c == c2)) {
+                printf("|%-7s", tabuleiro[l][c]);
+            } else {
+                printf("|   ?   ");
+            }
+        }
+        printf("|\n");
+    }
+
+    printf("        ");
+    for (int c = 0; c < colunas; c++) {
+        printf("+-------");
+    }
+    printf("+\n");
+}
+
+void jogar_partida(int linhas, int colunas, char tabuleiro[linhas][colunas][8]) {
+    int revelada[linhas][colunas];
+    int pares = 0;
+    int total_pares = (linhas * colunas) / 2;
+    int vez = 1;
+    int pontos1 = 0, pontos2 = 0;
+    int x;
+
+    // Esconder todas as cartas no início da partida
+    for (int l = 0; l < linhas; l++) 
+    {
+        for (int c = 0; c < colunas; c++) 
+        {
+            revelada[l][c] = 0;
+        }
+    }
+
+    mostrar_tabuleiro(linhas, colunas, tabuleiro, revelada, -1, -1, -1, -1);
+
+    while (pares < total_pares) 
+    {
+        const char *jogador = (vez == 1) ? player1 : player2;
+        int l1 = -1, c1 = -1;
+        int l2 = -1, c2 = -1;
+        char letra;
+        int numero;
+        //Menu
+
+        printf("\n----------%s----------\n",player1);
+        printf("1 - Escolher cartas\n");
+        printf("2 - Guardar jogo para depois(\n");
+        
+        while (scanf("%d", &op) != 1 || (op != 1 && op != 2)) 
+        {
+            printf("Deve escolher uma das opções apresentadas\n");
+            while ((x = getchar()) != '\n' && x != EOF);
+        }
+
+        if(op==1)
+        {
+            // Ler a primeira carta
+            while (1) 
+            {
+                printf("\n%s - 1a carta (ex: A 1): ", jogador);
+
+                if (scanf(" %c%d", &letra, &numero) != 2) {
+                    printf("Formato invalido! Usa uma letra e um numero (ex: A 1).\n");
+
+                    int x;
+                    while ((x = getchar()) != '\n' && x != EOF);
+                    continue;
+                }
+
+                letra = (char)toupper((unsigned char)letra);
+
+                if (letra < 'A' || letra >= 'A' + linhas) {
+                    printf("Linha fora dos limites! Tenta outra vez.\n");
+                    continue;
+                }
+
+                if (numero < 1 || numero > colunas) {
+                    printf("Coluna fora dos limites! Tenta outra vez.\n");
+                    continue;
+                }
+
+                l1 = letra - 'A';
+                c1 = numero - 1;
+
+                if (revelada[l1][c1]) {
+                    printf("Essa carta ja esta aberta! Tenta outra vez.\n");
+                    continue;
+                }
+
+                mostrar_tabuleiro(linhas, colunas, tabuleiro, revelada, l1, c1, -1, -1);
+
+                break;
+            }
+
+            // Ler a segunda carta
+            while (1) 
+            {
+                printf("%s - 2a carta (ex: A 2): ", jogador);
+
+                if (scanf(" %c%d", &letra, &numero) != 2) {
+                    printf("Formato invalido! Usa uma letra e um numero (ex: A 2).\n");
+
+                    // Limpa a entrada invalida
+                    int x;
+                    while ((x = getchar()) != '\n' && x != EOF);
+                    continue;
+                }
+
+                letra = (char)toupper((unsigned char)letra);
+
+                if (letra < 'A' || letra >= 'A' + linhas) {
+                    printf("Linha fora dos limites! Tenta outra vez.\n");
+                    continue;
+                }
+
+                if (numero < 1 || numero > colunas) {
+                    printf("Coluna fora dos limites! Tenta outra vez.\n");
+                    continue;
+                }
+
+                l2 = letra - 'A';
+                c2 = numero - 1;
+
+                if (revelada[l2][c2]) {
+                    printf("Essa carta ja esta aberta! Tenta outra vez.\n");
+                    continue;
+                }
+
+                if (l2 == l1 && c2 == c1) {
+                    printf("Nao podes escolher a mesma carta duas vezes! Tenta outra vez.\n");
+                    continue;
+                }
+
+                mostrar_tabuleiro(linhas, colunas, tabuleiro, revelada, l1, c1, l2, c2);
+
+                break;
+            }
+
+            printf("Cartas: %s e %s\n", tabuleiro[l1][c1], tabuleiro[l2][c2]);
+
+            if (strcmp(tabuleiro[l1][c1], tabuleiro[l2][c2]) == 0) 
+            {
+                printf("Par!\n");
+
+                // Pares acertados ficam permanentemente visiveis
+                revelada[l1][c1] = 1;
+                revelada[l2][c2] = 1;
+                pares++;
+
+                if (vez == 1) pontos1++;
+                else pontos2++;
+
+                mostrar_tabuleiro(linhas, colunas, tabuleiro, revelada, -1, -1, -1, -1);
+            } 
+            else 
+            {
+                printf("Falhou! Passa a vez.\n");
+
+                int c;
+                while ((c = getchar()) != '\n' && c != EOF);
+
+                printf("Prima Enter para passar a vez a %s...", (vez == 1) ? player2 : player1);
+
+                // Aguarda um Enter real
+                getchar();
+
+                vez = (vez == 1) ? 2 : 1;
+
+                // A consola limpa e as cartas falhadas voltam a '?'
+                mostrar_tabuleiro(linhas, colunas, tabuleiro, revelada, -1, -1, -1, -1);
+            }
+
+            
+        }
+        else if (op==2)
+        {
+            printf("2");
+        }
+
+        
+        
+    }
+    printf("\nFim do jogo!\n");
+    printf("%s: %d pares | %s: %d pares\n", player1, pontos1, player2, pontos2);
+
+    if (pontos1 > pontos2) printf("Vencedor: %s\n", player1);
+    else if (pontos2 > pontos1) printf("Vencedor: %s\n", player2);
+    else printf("Empate!\n");
+}
 
 //função main
-int main(void){
-    //variaveis
-    int op = 0;
+int main(void) {
+    // variáveis
     int op2 = 0;
-    
+    int x; // variável auxiliar para limpar o buffer
+
     srand((unsigned) time(NULL));
 
-
-
-    //jogo
-    while (jogar == true){
-        //menu
-        printf("----------Opções----------\n");
+    // jogo
+    while (jogar == true) {
+        // menu
+        printf("\n----------Opções----------\n");
         printf("1 - Jogar (dois jogadores)\n");
         printf("2 - Sair :(\n");
 
-        //scan de opção do menu
-        scanf("%d", & op);  
-
-        //verificação da opção
-        while (op != 1 && op != 2){
+        // scan e verificação da opção do menu
+        while (scanf("%d", &op) != 1 || (op != 1 && op != 2)) {
             printf("Deve escolher uma das opções apresentadas\n");
-            scanf("%d", & op);
+            while ((x = getchar()) != '\n' && x != EOF);
         }
-        //se opção 1
-        if (op == 1){
-            //menu de opções de jogo
-            printf("----------Opções de Jogo----------\n");
+
+        // se opção 1
+        if (op == 1) {
+            player_name();
+
+            // menu de opções de jogo
+            printf("\n----------Opções de Jogo----------\n");
             printf("1 - Criar tabuleiro\n");
             printf("2 - Utilizar tabuleiro predefinido (4x5)\n");
             printf("3 - Voltar Atrás \n");
-            
-            //scan da opção
-            scanf("%d", & op2);
-            
-            //verificação da opção
-            while (op2 != 1 && op2 != 2 && op2 != 3){
+
+            // scan e verificação da opção
+            while (scanf("%d", &op2) != 1 || (op2 != 1 && op2 != 2 && op2 != 3)) {
                 printf("Deve escolher uma das opções apresentadas\n");
-                scanf("%d", & op2);
+                while ((x = getchar()) != '\n' && x != EOF);
             }
-            //se opção de jogo 1
-            if (op2 == 1){
-                //perguntar tamnho do tabuleiro
-                printf("Digite o tamanho do tabuleiro (exemplo: 5x5)\n");
-                if (scanf("%dx%d", &linhas, &colunas) == 2){
+
+            // se opção de jogo 1
+            if (op2 == 1) {
+                // perguntar tamanho do tabuleiro
+                printf("Digite o tamanho do tabuleiro (exemplo: 4x5)\n");
+
+                if (scanf("%dx%d", &linhas, &colunas) == 2) {
+                    while ((x = getchar()) != '\n' && x != EOF); // limpa o Enter
+
+                    if (linhas <= 0 || colunas <= 0 || (linhas * colunas) % 2 != 0) {
+                        printf("Tamanho inválido! O total de cartas tem de ser par.\n");
+                        linhas = 0;
+                        colunas = 0;
+                        continue;
+                    }
+
                     printf("Tabuleiro escolhido: %d linhas por %d colunas\n", linhas, colunas);
                     char tabuleiro[linhas][colunas][8];
-                    //criar tabuleiro com o tamnho esoclhido
-                    criar_tab(linhas,colunas, tabuleiro);
-                    esconder_tab(linhas, colunas);
-
+                    // criar tabuleiro com o tamanho escolhido
+                    criar_tab(linhas, colunas, tabuleiro);
+                    jogar_partida(linhas, colunas, tabuleiro);
                 }
-                //esta porra não tá a funcionar, odeio c
                 else {
-                    printf("Formato inválido, por favor utilize 4x4\n");
+                    printf("Formato inválido, por favor utilize 4x5\n");
+                    while ((x = getchar()) != '\n' && x != EOF); // limpa o lixo que ficou preso
                     linhas = 0;
                     colunas = 0;
                     continue;
                 }
             }
-            //se opção de jogo 2
-            else if (op2 == 2){
-                //gerar tabuleiro 4x5
+            // se opção de jogo 2
+            else if (op2 == 2) {
+                linhas = 4;
+                colunas = 5;
+                char tabuleiro[linhas][colunas][8];// cria tabuleiro com as medidas 4x5
+                criar_tab(linhas, colunas, tabuleiro);
+                jogar_partida(linhas, colunas, tabuleiro);
             }
-            //se opção de jogo 3
+            // se opção de jogo 3
             else {
                 continue;
             }
         }
-        //se opção 2
+        // se opção 2
         else {
             jogar = false;
         }
-
     }
+
     return 0;
 }
