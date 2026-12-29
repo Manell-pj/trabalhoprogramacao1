@@ -8,8 +8,7 @@
 
 //variaveis globais
 bool jogar = true;
-int linhas, colunas = 0;
-int op = 0;
+int linhas, colunas = 0,op = 0;
 char player1[50],player2[50];
 
 char matriz_cartas[26][8] = {
@@ -41,11 +40,12 @@ char matriz_cartas[26][8] = {
     "K♠"
 };
 
-//olá bbs, é o manel! Basicamente o que falta fazer é:
-// 4 - Guardar as jogadas anteriores
-// 5 - Fazer uns spritezinhos e melhorar o jogo po 20
-// 6 - Por fim, temos de entrar em call e fazer o relatório do jogo.
-//1 - Pedir o nome dos jogadores
+    //olá bbs, é o manel! Basicamente o que falta fazer é:
+    // 4 - Guardar as jogadas anteriores
+    // 5 - Fazer uns spritezinhos e melhorar o jogo po 20
+    // 6 - Por fim, temos de entrar em call e fazer o relatório do jogo.
+    //1 - Pedir o nome dos jogadores
+
 void player_name()
 {
     int c;
@@ -107,7 +107,115 @@ void player_name()
     printf("Jogadores: %s e %s\n", player1, player2);
 }
 
-    //função criar tabuleiro
+void ler_jogo()
+{
+    FILE *ficheiro = fopen("partida_guardada.txt", "r");
+    if (ficheiro == NULL) {
+        printf("Nao existe nenhuma partida guardada em partida_guardada.txt.\n");
+        return;
+    }
+
+    int l_arq = 0, c_arq = 0;
+    int vez = 1, pontos1 = 0, pontos2 = 0, pares = 0;
+
+    if (fscanf(ficheiro, "%d %d\n", &l_arq, &c_arq) != 2 ||
+        l_arq <= 0 || c_arq <= 0 || l_arq > 26 || (l_arq * c_arq) % 2 != 0) {
+        printf("Erro: cabecalho do ficheiro invalido ou corrompido.\n");
+        fclose(ficheiro);
+        return;
+    }
+
+    if (fgets(player1, sizeof(player1), ficheiro) == NULL ||
+        fgets(player2, sizeof(player2), ficheiro) == NULL) {
+        printf("Erro ao ler os nomes dos jogadores.\n");
+        fclose(ficheiro);
+        return;
+    }
+    player1[strcspn(player1, "\n")] = '\0';
+    player2[strcspn(player2, "\n")] = '\0';
+
+    if (fscanf(ficheiro, "%d", &vez) != 1 || (vez != 1 && vez != 2) ||
+        fscanf(ficheiro, "%d %d", &pontos1, &pontos2) != 2 ||
+        fscanf(ficheiro, "%d", &pares) != 1) {
+        printf("Erro ao ler o estado da partida.\n");
+        fclose(ficheiro);
+        return;
+    }
+
+    int revelada[l_arq][c_arq];
+    char tabuleiro[l_arq][c_arq][8];
+
+    for (int l = 0; l < l_arq; l++) {
+        for (int c = 0; c < c_arq; c++) {
+            if (fscanf(ficheiro, "%d", &revelada[l][c]) != 1) {
+                printf("Erro ao ler o estado das cartas reveladas.\n");
+                fclose(ficheiro);
+                return;
+            }
+        }
+    }
+
+    for (int i = 0; i < l_arq * c_arq; i++) {
+        int l = -1, c = -1;
+        char carta[8];
+
+        if (fscanf(ficheiro, "%d %d %7s", &l, &c, carta) != 3 ||
+            l < 0 || l >= l_arq || c < 0 || c >= c_arq) {
+            printf("Erro ao ler as cartas do tabuleiro.\n");
+            fclose(ficheiro);
+            return;
+        }
+        strcpy(tabuleiro[l][c], carta);
+    }
+
+    fclose(ficheiro);
+
+    linhas = l_arq;
+    colunas = c_arq;
+
+    printf("Partida carregada! %s vs %s (%dx%d)\n", player1, player2, linhas, colunas);
+    jogar_partida(linhas, colunas, tabuleiro, revelada, vez, pontos1, pontos2, pares);
+}
+
+void guardar_jogo(int linhas, int colunas, char tabuleiro[linhas][colunas][8],int revelada[linhas][colunas], int vez, int pontos1, int pontos2, int pares)
+{
+    // Abre o ficheiro em modo de escrita ("w")
+    FILE *ficheiro = fopen("partida_guardada.txt", "w");
+
+    if (ficheiro == NULL) {
+        printf("Erro ao guardar o jogo!\n");
+        return;
+    }
+
+    // Guarda o tamanho, os nomes e o estado da partida
+    fprintf(ficheiro, "%d %d\n", linhas, colunas);
+    fprintf(ficheiro, "%s\n", player1);
+    fprintf(ficheiro, "%s\n", player2);
+    fprintf(ficheiro, "%d\n", vez);
+    fprintf(ficheiro, "%d %d\n", pontos1, pontos2);
+    fprintf(ficheiro, "%d\n", pares);
+
+    // Guarda quais cartas estão abertas
+    for (int l = 0; l < linhas; l++) {
+        for (int c = 0; c < colunas; c++) {
+            fprintf(ficheiro, "%d ", revelada[l][c]);
+        }
+        fprintf(ficheiro, "\n");
+    }
+
+    // Guarda a posição e o valor de cada carta
+    for (int l = 0; l < linhas; l++) {
+        for (int c = 0; c < colunas; c++) {
+            fprintf(ficheiro, "%d %d %s\n", l, c, tabuleiro[l][c]);
+        }
+    }
+
+    fclose(ficheiro);
+    printf("Jogo guardado em partida_guardada.txt!\n");
+    
+}
+
+//função criar tabuleiro
 int criar_tab(int linhas,int colunas, char tabuleiro[linhas][colunas][8])
 {
     //variáveis
@@ -174,7 +282,6 @@ int criar_tab(int linhas,int colunas, char tabuleiro[linhas][colunas][8])
     return 0;
 }
 
-// Função: desenha o tabuleiro e mostra cartas permanentes e temporariamente selecionadas.
 // l1/c1 e l2/c2 indicam as duas cartas escolhidas nesta jogada.                                
 void mostrar_tabuleiro(int linhas, int colunas, char tabuleiro[linhas][colunas][8],int revelada[linhas][colunas],int l1, int c1, int l2, int c2) 
 {
@@ -244,7 +351,7 @@ void jogar_partida(int linhas, int colunas, char tabuleiro[linhas][colunas][8]) 
 
         printf("\n----------%s----------\n",player1);
         printf("1 - Escolher cartas\n");
-        printf("2 - Guardar jogo para depois(\n");
+        printf("2 - Guardar jogo para depois\n");
         
         while (scanf("%d", &op) != 1 || (op != 1 && op != 2)) 
         {
@@ -374,18 +481,23 @@ void jogar_partida(int linhas, int colunas, char tabuleiro[linhas][colunas][8]) 
         }
         else if (op==2)
         {
-            printf("2");
+            guardar_jogo(linhas, colunas, tabuleiro, revelada, vez, pontos1, pontos2, pares);
+            break;
         }
 
         
         
     }
-    printf("\nFim do jogo!\n");
-    printf("%s: %d pares | %s: %d pares\n", player1, pontos1, player2, pontos2);
+    if (op!=2)
+    {
+        printf("\nFim do jogo!\n");
+        printf("%s: %d pares | %s: %d pares\n", player1, pontos1, player2, pontos2);
 
-    if (pontos1 > pontos2) printf("Vencedor: %s\n", player1);
-    else if (pontos2 > pontos1) printf("Vencedor: %s\n", player2);
-    else printf("Empate!\n");
+        if (pontos1 > pontos2) printf("Vencedor: %s\n", player1);
+        else if (pontos2 > pontos1) printf("Vencedor: %s\n", player2);
+        else printf("Empate!\n");
+    }
+    
 }
 
 //função main
@@ -401,10 +513,11 @@ int main(void) {
         // menu
         printf("\n----------Opções----------\n");
         printf("1 - Jogar (dois jogadores)\n");
-        printf("2 - Sair :(\n");
+        printf("2 - Carregar Jogo\n");
+        printf("3 - Sair :(\n");
 
         // scan e verificação da opção do menu
-        while (scanf("%d", &op) != 1 || (op != 1 && op != 2)) {
+        while (scanf("%d", &op) != 1 || (op != 1 && op != 2 && op !=3)) {
             printf("Deve escolher uma das opções apresentadas\n");
             while ((x = getchar()) != '\n' && x != EOF);
         }
@@ -468,7 +581,11 @@ int main(void) {
             }
         }
         // se opção 2
-        else {
+        else if (op == 2){
+           ler_jogo();
+        }
+        else
+        {
             jogar = false;
         }
     }
