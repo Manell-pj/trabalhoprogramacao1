@@ -11,6 +11,10 @@ bool jogar = true;
 int linhas, colunas = 0,op = 0;
 char player1[50],player2[50];
 
+void jogar_partida(int linhas, int colunas, char tabuleiro[linhas][colunas][8],
+                   int revelada[linhas][colunas], int vez, int pontos1,
+                   int pontos2, int pares);
+
 char matriz_cartas[26][8] = {
     "A♥",
     "2♥",
@@ -41,7 +45,6 @@ char matriz_cartas[26][8] = {
 };
 
     //olá bbs, é o manel! Basicamente o que falta fazer é:
-    // 4 - Guardar as jogadas anteriores
     // 5 - Fazer uns spritezinhos e melhorar o jogo po 20
     // 6 - Por fim, temos de entrar em call e fazer o relatório do jogo.
     //1 - Pedir o nome dos jogadores
@@ -321,22 +324,11 @@ void mostrar_tabuleiro(int linhas, int colunas, char tabuleiro[linhas][colunas][
     printf("+\n");
 }
 
-void jogar_partida(int linhas, int colunas, char tabuleiro[linhas][colunas][8]) {
-    int revelada[linhas][colunas];
-    int pares = 0;
+void jogar_partida(int linhas, int colunas, char tabuleiro[linhas][colunas][8],
+                   int revelada[linhas][colunas], int vez, int pontos1,
+                   int pontos2, int pares) {
     int total_pares = (linhas * colunas) / 2;
-    int vez = 1;
-    int pontos1 = 0, pontos2 = 0;
     int x;
-
-    // Esconder todas as cartas no início da partida
-    for (int l = 0; l < linhas; l++) 
-    {
-        for (int c = 0; c < colunas; c++) 
-        {
-            revelada[l][c] = 0;
-        }
-    }
 
     mostrar_tabuleiro(linhas, colunas, tabuleiro, revelada, -1, -1, -1, -1);
 
@@ -555,9 +547,15 @@ int main(void) {
 
                     printf("Tabuleiro escolhido: %d linhas por %d colunas\n", linhas, colunas);
                     char tabuleiro[linhas][colunas][8];
+                    int revelada[linhas][colunas];
                     // criar tabuleiro com o tamanho escolhido
                     criar_tab(linhas, colunas, tabuleiro);
-                    jogar_partida(linhas, colunas, tabuleiro);
+                    for (int l = 0; l < linhas; l++) {
+                        for (int c = 0; c < colunas; c++) {
+                            revelada[l][c] = 0;
+                        }
+                    }
+                    jogar_partida(linhas, colunas, tabuleiro, revelada, 1, 0, 0, 0);
                 }
                 else {
                     printf("Formato inválido, por favor utilize 4x5\n");
@@ -572,8 +570,14 @@ int main(void) {
                 linhas = 4;
                 colunas = 5;
                 char tabuleiro[linhas][colunas][8];// cria tabuleiro com as medidas 4x5
+                int revelada[linhas][colunas];
                 criar_tab(linhas, colunas, tabuleiro);
-                jogar_partida(linhas, colunas, tabuleiro);
+                for (int l = 0; l < linhas; l++) {
+                    for (int c = 0; c < colunas; c++) {
+                        revelada[l][c] = 0;
+                    }
+                }
+                jogar_partida(linhas, colunas, tabuleiro, revelada, 1, 0, 0, 0);
             }
             // se opção de jogo 3
             else {
